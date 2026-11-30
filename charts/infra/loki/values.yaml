@@ -2,6 +2,8 @@
 loki:
   deploymentMode: SingleBinary
   loki:
+    image:
+      tag: "3.6.80"
     auth_enabled: false            # tenant is "fake" -> rules folder /rules/fake
     commonConfig:
       replication_factor: 1
