@@ -1,0 +1,16 @@
+# Wraps kubernetes-sigs/agent-sandbox v1.0.13 (chart 0.1.5, vendored from the repo's helm/ dir).
+# Installs the Sandbox CRDs and controller; extensions add SandboxTemplate, SandboxClaim and
+# SandboxWarmPool. The sandbox-router (separate chart) is added when the agent gets `execute`.
+# Note on this minikube: Docker runtime (no gVisor RuntimeClass) and a CNI that does not
+# enforce NetworkPolicy, so sandboxes are plain containers until the cluster is re-created.
+agent-sandbox:
+  namespace:
+    create: false              # ArgoCD creates agent-sandbox-system (CreateNamespace=true)
+    name: agent-sandbox-system
+  image:
+    tag: v1.0.13
+  controller:
+    extensions: true
+  resources:
+    requests: {cpu: 20m, memory: 48Mi}
+    limits: {memory: 192Mi}

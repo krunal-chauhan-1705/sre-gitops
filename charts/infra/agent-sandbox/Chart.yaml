@@ -1,0 +1,9 @@
+apiVersion: v2
+name: agent-sandbox
+description: Wraps kubernetes-sigs/agent-sandbox (helm/ at tag v1.0.13) - Sandbox CRDs + controller with extensions
+type: application
+version: 0.1.0
+dependencies:
+  - name: agent-sandbox
+    version: "0.1.5"
+    repository: "file://./charts/agent-sandbox"   # vendored from github.com/kubernetes-sigs/agent-sandbox/tree/v1.0.13/helm

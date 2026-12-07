@@ -1,0 +1,9 @@
+apiVersion: v2
+name: vcluster-sbx
+description: Wraps loft-sh/vcluster (chart/ at tag v0.38.0) - a virtual cluster used as the disposable test target for sandbox deploys
+type: application
+version: 0.1.0
+dependencies:
+  - name: vcluster
+    version: "0.38.0"
+    repository: "file://./charts/vcluster"   # vendored from github.com/loft-sh/vcluster/tree/v0.38.0/chart

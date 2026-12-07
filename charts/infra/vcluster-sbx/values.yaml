@@ -1,0 +1,34 @@
+# Wraps loft-sh/vcluster v0.38.0 (vendored from the repo's chart/ dir; Chart.yaml version set to
+# 0.38.0 as the release pipeline does, because the image tag defaults to the chart version).
+# One virtual cluster "sbx" in namespace sbx: a disposable Kubernetes API for test deploys.
+# Its pods run on the real node inside ns sbx, capped by the quota below.
+vcluster:
+  controlPlane:
+    statefulSet:
+      image:
+        registry: ghcr.io
+        repository: loft-sh/vcluster-oss   # open-source build, not the default vcluster-pro
+      resources:
+        requests: {cpu: 100m, memory: 128Mi, ephemeral-storage: 256Mi}
+        limits: {memory: 768Mi, ephemeral-storage: 2Gi}
+      persistence:
+        volumeClaim:
+          size: 1Gi
+  policies:
+    resourceQuota:                 # caps the WHOLE ns sbx: control plane + every test workload
+      enabled: true
+      quota:
+        requests.cpu: 1500m
+        requests.memory: 1Gi
+        limits.memory: 2Gi
+        requests.storage: 4Gi
+        requests.ephemeral-storage: 3Gi
+        limits.ephemeral-storage: 6Gi
+        count/pods: 10
+        count/persistentvolumeclaims: 4
+        services.loadbalancers: 0
+        services.nodeports: 0
+    limitRange:                    # defaults for test pods that set no resources
+      enabled: true
+      default: {memory: 256Mi, cpu: 500m, ephemeral-storage: 512Mi}
+      defaultRequest: {memory: 64Mi, cpu: 50m, ephemeral-storage: 128Mi}
