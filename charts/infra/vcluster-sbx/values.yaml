@@ -32,3 +32,20 @@ vcluster:
       enabled: true
       default: {memory: 256Mi, cpu: 500m, ephemeral-storage: 512Mi}
       defaultRequest: {memory: 64Mi, cpu: 50m, ephemeral-storage: 128Mi}
+  # Kubeconfigs vCluster writes (and keeps current) on the REAL cluster. Server = the in-cluster
+  # Service, not the default https://localhost:8443. Each gets a token for a ServiceAccount INSIDE
+  # the vcluster (admin of the throwaway cluster only), so either copy can be revoked alone.
+  exportKubeConfig:
+    server: https://sbx.sbx.svc:443
+    serviceAccount:                      # Secret vc-sbx in ns sbx: used by test Jobs in sbx
+      name: sbx-tests
+      namespace: kube-system
+      clusterRole: cluster-admin
+    additionalSecrets:                   # copy for the code-fix sandboxes; vCluster may write it
+      - name: vcluster-sbx-kubeconfig    # there because of the Role in charts/infra/agent-sandboxes
+        namespace: agent-sandboxes
+        server: https://sbx.sbx.svc:443
+        serviceAccount:
+          name: sbx-sandboxes
+          namespace: kube-system
+          clusterRole: cluster-admin

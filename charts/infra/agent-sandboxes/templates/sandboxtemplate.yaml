@@ -1,0 +1,36 @@
+# The pod every code-fix sandbox starts from. No cluster token; the only credential is the
+# vcluster kubeconfig (admin of the throwaway cluster). The egress policy below allows DNS and
+# the vcluster API only; it takes effect once the CNI enforces NetworkPolicy (deferred).
+# SandboxClaims need a SandboxWarmPool (warmPoolRef): added when the agent starts using sandboxes.
+apiVersion: extensions.agents.x-k8s.io/v1beta1
+kind: SandboxTemplate
+metadata:
+  name: sre-code
+  namespace: {{ .Release.Namespace }}
+spec:
+  podTemplate:
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: sandbox
+          image: {{ .Values.sandbox.image }}
+          command: ["sleep", "infinity"]
+          env:
+            - name: KUBECONFIG
+              value: /vc/config
+          resources:
+{{ toYaml .Values.sandbox.resources | indent 12 }}
+          volumeMounts:
+            - {name: vcluster-kubeconfig, mountPath: /vc, readOnly: true}
+      volumes:
+        - name: vcluster-kubeconfig
+          secret:
+            secretName: {{ .Values.vclusterKubeconfigSecret }}
+            items: [{key: config, path: config}]
+  networkPolicy:
+    egress:
+      - ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+      - to:
+          - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: sbx}}
+            podSelector: {matchLabels: {app: vcluster, release: sbx}}
+        ports: [{protocol: TCP, port: 8443}]

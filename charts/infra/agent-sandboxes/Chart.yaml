@@ -1,0 +1,5 @@
+apiVersion: v2
+name: agent-sandboxes
+description: Where the agent's sandboxes run (ns agent-sandboxes) - quota, the SandboxTemplate, and the Role that lets vCluster write its kubeconfig here
+type: application
+version: 0.1.0

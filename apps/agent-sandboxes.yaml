@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: agent-sandboxes
+  namespace: argocd
+  finalizers: [resources-finalizer.argocd.argoproj.io]
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/krunal-chauhan-1705/sre-gitops.git
+    targetRevision: main
+    path: charts/infra/agent-sandboxes
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: agent-sandboxes
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [CreateNamespace=true]

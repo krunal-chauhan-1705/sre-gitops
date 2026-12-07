@@ -1,0 +1,33 @@
+# test_in_vcluster: the agent's worker (ServiceAccount sre-agent-queue) starts a Job in ns sbx that
+# mounts Secret vc-sbx and runs `helm upgrade --install --wait` against the vcluster. Namespaced to
+# sbx only; no `secrets` verb. Note: create Job in sbx implies the Job can mount sbx's Secrets, which
+# only control the throwaway vcluster, so nothing that matters may ever be put in ns sbx.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sre-agent-vcluster-tests
+  namespace: sbx
+rules:
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [create, get, list, watch, delete]
+  - apiGroups: [""]
+    resources: [configmaps]
+    verbs: [create, get, delete]
+  - apiGroups: [""]
+    resources: [pods, pods/log]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sre-agent-vcluster-tests
+  namespace: sbx
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: sre-agent-vcluster-tests
+subjects:
+  - kind: ServiceAccount
+    name: sre-agent-queue
+    namespace: {{ .Release.Namespace }}

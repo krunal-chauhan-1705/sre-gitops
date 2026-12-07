@@ -1,0 +1,18 @@
+# ns agent-sandboxes: the code-fix sandboxes (agent-sandbox controller in agent-sandbox-system
+# creates their pods here). They reach the vcluster with the kubeconfig vCluster copies here.
+vclusterKubeconfigSecret: vcluster-sbx-kubeconfig   # must match vcluster-sbx exportKubeConfig.additionalSecrets
+vclusterServiceAccount: {name: vc-sbx, namespace: sbx}  # vCluster's control plane identity
+
+sandbox:
+  image: alpine/k8s:1.30.14          # kubectl, helm, kustomize; matches the cluster's k8s 1.30
+  resources:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {memory: 512Mi}
+
+quota:                               # caps every sandbox in this namespace together
+  requests.cpu: "1"
+  requests.memory: 1Gi
+  limits.memory: 2Gi
+  count/pods: 4
+  requests.ephemeral-storage: 2Gi
+  limits.ephemeral-storage: 4Gi
