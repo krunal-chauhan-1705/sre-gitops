@@ -4,7 +4,7 @@ vclusterKubeconfigSecret: vcluster-sbx-kubeconfig   # must match vcluster-sbx ex
 vclusterServiceAccount: {name: vc-sbx, namespace: sbx}  # vCluster's control plane identity
 
 sandbox:
-  image: sre-sandbox:0d75a08         # images/sre-sandbox (HTTP runtime :8888 + python, git, pytest, helm, kubectl, kubeconform), built locally
+  image: sre-sandbox:153736f         # images/sre-sandbox (HTTP runtime :8888 + python, git, pytest, helm, kubectl, kubeconform), built locally
   warmPool: 1                        # sandboxes kept ready, so a claim gets one in seconds
   resources:
     requests: {cpu: 100m, memory: 128Mi, ephemeral-storage: 256Mi}
