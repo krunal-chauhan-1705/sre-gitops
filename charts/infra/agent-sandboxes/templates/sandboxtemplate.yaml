@@ -1,5 +1,6 @@
-# The pod every remediation-agent sandbox starts from. sandboxd (REST 8080, gRPC 9090) is what the
-# agent's Deep Agents backend talks to: shell commands and file reads/writes run in this container.
+# The pod every remediation-agent sandbox starts from. The runtime on :8888 (agent-sandbox's HTTP
+# runtime, in the image) is what the agent's Deep Agents backend talks to: shell commands (600s cap)
+# and file reads/writes run in this container, under /app.
 # No cluster token; the only credential is the vcluster kubeconfig (admin of the throwaway cluster).
 # The network policy takes effect once the CNI enforces NetworkPolicy (deferred).
 apiVersion: extensions.agents.x-k8s.io/v1beta1
@@ -16,16 +17,12 @@ spec:
         - name: sandbox
           image: {{ .Values.sandbox.image }}
           imagePullPolicy: IfNotPresent
-          args:
-            - --execute-default-time-limit={{ .Values.sandbox.execTimeLimit }}
-            - --execute-max-time-limit={{ .Values.sandbox.execMaxTimeLimit }}
           env:
             - {name: KUBECONFIG, value: /vc/config}
           ports:
-            - {name: rest, containerPort: 8080}
-            - {name: grpc, containerPort: 9090}
+            - {name: runtime, containerPort: 8888}
           readinessProbe:
-            httpGet: {path: /v1/health, port: 8080}
+            httpGet: {path: /, port: 8888}
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: {drop: [ALL]}
@@ -42,10 +39,10 @@ spec:
             secretName: {{ .Values.vclusterKubeconfigSecret }}
             items: [{key: config, path: config}]   # helm warns it is group-readable: fsGroup is how uid 1000 reads it
   networkPolicy:
-    ingress:                       # only the agent's worker may drive sandboxd
+    ingress:                       # only the agent's worker may drive the runtime
       - from:
           - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: {{ .Values.agentNamespace }}}}
-        ports: [{protocol: TCP, port: 8080}, {protocol: TCP, port: 9090}]
+        ports: [{protocol: TCP, port: 8888}]
     egress:
       - ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
       - to:                        # the vcluster API

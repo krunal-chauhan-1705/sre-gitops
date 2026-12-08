@@ -4,10 +4,8 @@ vclusterKubeconfigSecret: vcluster-sbx-kubeconfig   # must match vcluster-sbx ex
 vclusterServiceAccount: {name: vc-sbx, namespace: sbx}  # vCluster's control plane identity
 
 sandbox:
-  image: sre-sandbox:a0251ab         # images/sre-sandbox (sandboxd + python, git, pytest, helm, kubectl, kubeconform), built locally
+  image: sre-sandbox:0d75a08         # images/sre-sandbox (HTTP runtime :8888 + python, git, pytest, helm, kubectl, kubeconform), built locally
   warmPool: 1                        # sandboxes kept ready, so a claim gets one in seconds
-  execTimeLimit: 300s                # default per command; the agent may ask for up to execMaxTimeLimit
-  execMaxTimeLimit: 600s
   resources:
     requests: {cpu: 100m, memory: 128Mi, ephemeral-storage: 256Mi}
     limits: {memory: 768Mi, ephemeral-storage: 1Gi}
