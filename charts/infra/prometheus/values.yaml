@@ -56,6 +56,10 @@ prometheus:
         group_interval: 5m
         repeat_interval: 4h
         routes:
+          # Sandbox namespaces: test pods there fail on purpose (vcluster tests of proposed fixes);
+          # the agent reports those results itself. Alerting on them would loop the agent.
+          - receiver: "null"
+            matchers: ['namespace=~"sbx|agent-sandboxes"']
           # info = early signal: one incident per alert name across all namespaces, so a single
           # load event (e.g. probe timeouts everywhere) is one triage, not one per namespace.
           - receiver: sre-agent
