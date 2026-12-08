@@ -40,7 +40,7 @@ spec:
         - name: vcluster-kubeconfig
           secret:
             secretName: {{ .Values.vclusterKubeconfigSecret }}
-            items: [{key: config, path: config}]
+            items: [{key: config, path: config}]   # helm warns it is group-readable: fsGroup is how uid 1000 reads it
   networkPolicy:
     ingress:                       # only the agent's worker may drive sandboxd
       - from:
