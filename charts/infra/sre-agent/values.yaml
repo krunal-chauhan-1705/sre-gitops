@@ -20,6 +20,25 @@ slack:
   approverIds: "U03P13Z9ZA4"                 # comma-separated Slack member IDs (U0...) allowed to approve
   chatUiUrl: "http://localhost:3000"   # Agent Chat UI via port-forward; linked from Slack
 
+# Optional agent plugins: on/off + settings. project/project.yaml points here (rendered with tpl),
+# and the Roles they need (templates/*-rbac.yaml) exist only while the plugin is on, so the agent
+# and its permissions can't disagree. Core features (alerts, Grafana, GitOps, helm-repair-agent)
+# have no switch; they are tuned in project/project.yaml.
+plugins:
+  slack:                       # incident threads, approval cards, progress (else approvals in Chat UI)
+    enabled: true              # tokens: Secret sre-agent-secrets; channel/approvers: `slack` above
+  vcluster_test:               # helm-repair-agent installs the change in the throwaway vcluster first
+    enabled: true
+    namespace: sbx             # where the test Job runs (Role sre-agent-vcluster-tests)
+    kubeconfig_secret: vc-sbx  # written there by vCluster (vcluster-sbx exportKubeConfig)
+    image: alpine/k8s:1.30.14
+    prometheus_url: http://prometheus-server.o11y.svc.cluster.local
+  remediation:                 # remediation-agent: code / templates / several files, in a sandbox
+    enabled: true
+    calls: 35
+    namespace: agent-sandboxes # Role sre-agent-sandbox-claims; SandboxTemplate/WarmPool: agent-sandboxes chart
+    warmpool: sre-code
+
 # Shared by the API pod and the queue worker (AS-04). Anchors keep the two lists identical.
 agentEnvFrom: &agentEnvFrom
   - secretRef: { name: sre-agent-secrets }
@@ -27,7 +46,7 @@ agentEnv: &agentEnv
   - { name: MODEL, value: "claude-haiku-5-5" }                         # Anthropic API (ANTHROPIC_API_KEY), effort MODEL_EFFORT
   - { name: MODEL_FALLBACKS, value: "particle-ai/particle-1:free" }  # OpenRouter, used when Claude errors or hangs
   - { name: FIX_MODEL, value: "" }                                      # empty = MODEL
-  - { name: GITOPS_REPO, value: krunal-chauhan-1705/sre-gitops }      # PRs + history via the GitHub API
+  - { name: SRE_PROJECT_DIR, value: /project }                         # the project (ConfigMap sre-agent-project)
   - { name: PR_REVIEWERS, value: krunal-chauhan-1705 }               # assigned on every fix PR; review requested unless they are the PR author
   - { name: GRAFANA_MCP_URL, value: "http://mcp-grafana.o11y.svc.cluster.local:8000/mcp" }
   - { name: AGENT_EVENTS_URL, value: "http://sre-agent-api-server.sre-agent.svc.cluster.local/agent-events" }
@@ -43,7 +62,7 @@ langgraph-cloud:
   images:
     apiServerImage:                  # `langgraph build` against minikube docker-env (sre-agents README)
       repository: sre-agent
-      tag: "0.1.38"
+      tag: "0.1.39"
       pullPolicy: IfNotPresent
   config:
     existingSecretName: sre-agent-secrets
@@ -60,6 +79,11 @@ langgraph-cloud:
         - secretRef: { name: sre-agent-secrets }
         - configMapRef: { name: sre-agent-slack }
       extraEnv: *agentEnv            # SLACK_SOCKET_MODE=true is added here in Phase 6 (AS-05), API only
+      # Bump when project/ changes: the agent reads the project once at start, and this pod
+      # annotation is what restarts both pods (the subchart cannot checksum this chart's ConfigMap).
+      annotations: &projectRevision { sre-agent/project-revision: "1" }
+      volumes: [{ name: project, configMap: { name: sre-agent-project } }]
+      volumeMounts: [{ name: project, mountPath: /project, readOnly: true }]
       securityContext: { allowPrivilegeEscalation: false }
       # The chart's default probe execs `python /api/healthcheck.py`, which imports langgraph_api
       # first: 560-870ms in an idle pod against a 1s timeout, so any load crash-looped the API
@@ -101,10 +125,13 @@ langgraph-cloud:
       # The sre-gitops repo, kept in sync by git-sync and mounted READ-ONLY into the worker
       # (where runs execute). The agent reads it as /gitops/...; fixes never write here,
       # they go through GitHub's API as PRs. Public repo: git-sync needs no credentials.
+      annotations: *projectRevision
       volumes:
         - { name: gitops, emptyDir: { sizeLimit: 256Mi } }
+        - { name: project, configMap: { name: sre-agent-project } }
       volumeMounts:
         - { name: gitops, mountPath: /git, readOnly: true }
+        - { name: project, mountPath: /project, readOnly: true }
       sidecars:
         - name: git-sync
           image: registry.k8s.io/git-sync/git-sync:v4.4.0

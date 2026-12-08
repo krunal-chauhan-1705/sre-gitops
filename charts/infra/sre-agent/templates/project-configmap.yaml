@@ -1,0 +1,21 @@
+{{- /*
+The project the agent serves: every file under project/ becomes one key of this ConfigMap,
+mounted at /project in the API pod and the queue worker (SRE_PROJECT_DIR=/project). A key cannot
+contain "/", so context/apps.md is stored as context__apps.md (the agent reads both forms).
+project.yaml goes through `tpl`, so it can point into values.yaml (plugins).
+*/}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sre-agent-project
+  namespace: {{ .Release.Namespace }}
+data:
+{{- range $path, $_ := .Files.Glob "project/**" }}
+{{- $key := $path | trimPrefix "project/" | replace "/" "__" }}
+  {{ $key }}: |-
+{{- if eq $key "project.yaml" }}
+{{ tpl ($.Files.Get $path) $ | indent 4 }}
+{{- else }}
+{{ $.Files.Get $path | indent 4 }}
+{{- end }}
+{{- end }}

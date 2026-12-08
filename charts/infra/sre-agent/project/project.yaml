@@ -1,0 +1,28 @@
+# The sre-demo project: what the SRE agent does for this cluster (read by the agent at start).
+# Rendered by Helm (`tpl`), so the plugin lines below point into this chart's values.yaml: the plugin
+# switches and settings live there, next to the Roles they need. Mounted at /project.
+name: sre-demo
+gitops_repo: krunal-chauhan-1705/sre-gitops    # GitHub owner/repo the fix PRs go to
+
+# The ONLY charts a fix PR may touch. The agent's own runtime (sre-agent, mcp-*) is deliberately
+# absent: it must never be able to widen its own access. `source` = the app's code, if in the repo.
+charts:
+  pulsar:     {dir: charts/apps/pulsar, namespace: default, source: src/pulsar}
+  voyager:    {dir: charts/apps/voyager, namespace: default, source: src/voyager}
+  grafana:    {dir: charts/infra/grafana, namespace: o11y}
+  loki:       {dir: charts/infra/loki, namespace: o11y}
+  prometheus: {dir: charts/infra/prometheus, namespace: o11y}   # includes Alertmanager
+  fluent-bit: {dir: charts/infra/fluent-bit, namespace: o11y}
+
+# --- core features (every SRE agent has them; these blocks only tune them) ---
+limits: {main: 40}                 # model calls per main-agent run (cost cap)
+alerts: {cooldown_minutes: 10}     # after a fix PR, don't re-diagnose the same firing group for this long
+observability:                     # Grafana MCP (URL via env GRAFANA_MCP_URL)
+  drop_tools: [query_loki_patterns, query_loki_stats, analyze_loki_labels]
+helm_repair: {calls: 15}           # helm-repair-agent: one values change -> PR
+
+# --- optional plugins: enabled + settings, from values.yaml `plugins` ---
+plugins:
+  slack: {{ .Values.plugins.slack | toJson }}
+  vcluster_test: {{ .Values.plugins.vcluster_test | toJson }}
+  remediation: {{ .Values.plugins.remediation | toJson }}

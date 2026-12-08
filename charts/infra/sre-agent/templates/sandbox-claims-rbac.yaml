@@ -1,3 +1,4 @@
+{{- if .Values.plugins.remediation.enabled }}
 # remediation-agent: the agent's worker (ServiceAccount sre-agent-queue) claims a sandbox from the
 # warm pool in ns agent-sandboxes, waits for it, and deletes the claim when done. It then talks to
 # sandboxd in the pod over the network (no pods/exec, no secrets).
@@ -27,3 +28,4 @@ subjects:
   - kind: ServiceAccount
     name: sre-agent-queue
     namespace: {{ .Release.Namespace }}
+{{- end }}

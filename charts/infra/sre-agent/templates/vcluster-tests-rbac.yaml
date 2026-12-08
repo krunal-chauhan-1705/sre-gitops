@@ -1,3 +1,4 @@
+{{- if .Values.plugins.vcluster_test.enabled }}
 # test_in_vcluster: the agent's worker (ServiceAccount sre-agent-queue) starts a Job in ns sbx that
 # mounts Secret vc-sbx and runs `helm upgrade --install --wait` against the vcluster. Namespaced to
 # sbx only; no `secrets` verb. Note: create Job in sbx implies the Job can mount sbx's Secrets, which
@@ -31,3 +32,4 @@ subjects:
   - kind: ServiceAccount
     name: sre-agent-queue
     namespace: {{ .Release.Namespace }}
+{{- end }}
