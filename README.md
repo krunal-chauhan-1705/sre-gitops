@@ -10,6 +10,7 @@ apps/                 one ArgoCD Application per component
 charts/infra/         grafana, loki, prometheus(+alertmanager), fluent-bit, mcp-grafana, sre-agent
 charts/apps/          pulsar, voyager, loadgen   <- fix PRs land here
 src/                  app source: pulsar, voyager (code, requirements, Dockerfile, tests)
+scripts/              build-image.sh <app>: builds src/<app> into minikube's Docker as <app>:<git sha>
 ```
 
 | Component | Namespace | In-cluster endpoint |
