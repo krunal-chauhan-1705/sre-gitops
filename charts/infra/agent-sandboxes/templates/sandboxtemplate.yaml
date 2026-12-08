@@ -41,6 +41,7 @@ spec:
           secret:
             secretName: {{ .Values.vclusterKubeconfigSecret }}
             items: [{key: config, path: config}]
+            defaultMode: 0400      # owner-only: helm/kubectl warn on group-readable kubeconfigs
   networkPolicy:
     ingress:                       # only the agent's worker may drive sandboxd
       - from:
