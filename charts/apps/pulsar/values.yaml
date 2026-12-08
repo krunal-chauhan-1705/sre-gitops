@@ -1,6 +1,6 @@
 image:
   repository: pulsar
-  tag: latest
+  tag: "92674b6"   # git sha of src/pulsar, built by scripts/build-image.sh
   pullPolicy: IfNotPresent
 
 replicaCount: 1
