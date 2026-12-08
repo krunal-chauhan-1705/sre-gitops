@@ -1,8 +1,5 @@
-# The remediation-agent's sandbox: sandboxd (agent-sandbox's in-pod runtime the Deep Agents
-# backend talks to) + the tools to change and check app code and Helm charts.
-# Built locally: scripts/build-image.sh sre-sandbox
-FROM registry.k8s.io/agent-sandbox/sandboxd:v1.0.13 AS sandboxd
-
+# The remediation-agent's sandbox: agent-sandbox's HTTP runtime (runtime.py, vendored) plus the
+# tools to change and check app code and Helm charts. Built locally: scripts/build-image.sh sre-sandbox
 FROM python:3.12-slim AS tools
 ARG TARGETARCH
 # Helm = the agent's validate_fix version; kubectl = the cluster's Kubernetes minor
@@ -15,15 +12,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
  && curl -fsSL https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-${TARGETARCH}.tar.gz | tar xz -C /tmp
 
 FROM python:3.12-slim
-RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates \
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates curl \
  && rm -rf /var/lib/apt/lists/* \
- && pip install --no-cache-dir pytest==8.3.4 \
+ && pip install --no-cache-dir pytest==8.3.4 fastapi==0.165.0 uvicorn==0.54.0 python-multipart==0.0.34 \
  && useradd -u 1000 -m -d /home/sandbox sandbox
-COPY --from=sandboxd /usr/local/bin/sandboxd /usr/local/bin/sandboxd
 COPY --from=tools /tmp/linux-*/helm /tmp/kubeconform /usr/local/bin/
 COPY --from=tools --chmod=0755 /tmp/kubectl /usr/local/bin/kubectl
-# /app is the writable workspace (an emptyDir in the SandboxTemplate); HOME lives there too
-ENV HOME=/app PIP_USER=1 PATH=/app/.local/bin:$PATH
+COPY runtime.py /opt/runtime/runtime.py
+# /app is the writable workspace (an emptyDir in the SandboxTemplate) and the runtime's base dir;
+# HOME lives there too so pip --user and helm caches are writable
+ENV HOME=/app PIP_USER=1 PATH=/app/.local/bin:$PATH SANDBOX_BASE_DIR=/app SANDBOX_EXEC_TIMEOUT_SECONDS=600
 USER 1000
 WORKDIR /app
-ENTRYPOINT ["/usr/local/bin/sandboxd", "--root-dir=/app", "--rest-port=8080", "--grpc-port=9090"]
+EXPOSE 8888
+ENTRYPOINT ["uvicorn", "--app-dir", "/opt/runtime", "runtime:app", "--host", "0.0.0.0", "--port", "8888"]
