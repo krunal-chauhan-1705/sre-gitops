@@ -12,7 +12,7 @@ failure looks like in the observability stack.
 | GET | `/health` | Liveness/readiness probe. `{"status":"ok","service":"voyager"}` |
 | GET | `/voyager/status` | `{"service":"voyager","state":"cruising"}` |
 | GET | `/voyager/destination/<id>` | Static lookup (ids `1`–`3`: Europa/Proxima Centauri b/TRAPPIST-1e). 404 on unknown id. |
-| GET | `/voyager/journey` | **The dependency call.** GETs `${PULSAR_URL}/pulsar/pulse` (3s timeout). On success, returns voyager's state plus pulsar's response. On any failure — connection refused, timeout, or pulsar returning a non-2xx — returns `503 {"error":"pulsar unreachable","detail":"..."}`. Note: a pulsar-side `500` is reported with the same "unreachable" label as an actual outage; `detail` is the only way to tell them apart, and it isn't written to the log — only the status code is (see `catalog/voyager.yaml`). |
+| GET | `/voyager/journey` | **The dependency call.** GETs `${PULSAR_URL}/pulsar/pulse` (3s timeout). On success, returns voyager's state plus pulsar's response. On any failure — connection refused, timeout, or pulsar returning a non-2xx — returns `503 {"error":"pulsar unreachable","detail":"..."}`. Note: a pulsar-side `500` is reported with the same "unreachable" label as an actual outage; `detail` is the only way to tell them apart, and it isn't written to the log — only the status code is. |
 
 ## Config
 

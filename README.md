@@ -10,7 +10,6 @@ apps/                 one ArgoCD Application per component
 charts/infra/         grafana, loki, prometheus(+alertmanager), fluent-bit, mcp-grafana, sre-agent
 charts/apps/          pulsar, voyager, loadgen   <- fix PRs land here
 src/                  app source: pulsar, voyager (code, requirements, Dockerfile, tests)
-catalog/              one <app>.yaml per app: source, chart, test/build, depends_on (read live by the agent)
 ```
 
 | Component | Namespace | In-cluster endpoint |
