@@ -4,10 +4,15 @@ vclusterKubeconfigSecret: vcluster-sbx-kubeconfig   # must match vcluster-sbx ex
 vclusterServiceAccount: {name: vc-sbx, namespace: sbx}  # vCluster's control plane identity
 
 sandbox:
-  image: alpine/k8s:1.30.14          # kubectl, helm, kustomize; matches the cluster's k8s 1.30
+  image: sre-sandbox:a0251ab         # images/sre-sandbox (sandboxd + python, git, pytest, helm, kubectl, kubeconform), built locally
+  warmPool: 1                        # sandboxes kept ready, so a claim gets one in seconds
+  execTimeLimit: 300s                # default per command; the agent may ask for up to execMaxTimeLimit
+  execMaxTimeLimit: 600s
   resources:
-    requests: {cpu: 100m, memory: 128Mi}
-    limits: {memory: 512Mi}
+    requests: {cpu: 100m, memory: 128Mi, ephemeral-storage: 256Mi}
+    limits: {memory: 768Mi, ephemeral-storage: 1Gi}
+
+agentNamespace: sre-agent            # the remediation-agent's worker pods call sandboxd from here
 
 quota:                               # caps every sandbox in this namespace together
   requests.cpu: "1"

@@ -1,0 +1,29 @@
+# remediation-agent: the agent's worker (ServiceAccount sre-agent-queue) claims a sandbox from the
+# warm pool in ns agent-sandboxes, waits for it, and deletes the claim when done. It then talks to
+# sandboxd in the pod over the network (no pods/exec, no secrets).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sre-agent-sandbox-claims
+  namespace: agent-sandboxes
+rules:
+  - apiGroups: [extensions.agents.x-k8s.io]
+    resources: [sandboxclaims]
+    verbs: [create, get, list, watch, patch, delete]
+  - apiGroups: [agents.x-k8s.io]
+    resources: [sandboxes]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sre-agent-sandbox-claims
+  namespace: agent-sandboxes
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: sre-agent-sandbox-claims
+subjects:
+  - kind: ServiceAccount
+    name: sre-agent-queue
+    namespace: {{ .Release.Namespace }}

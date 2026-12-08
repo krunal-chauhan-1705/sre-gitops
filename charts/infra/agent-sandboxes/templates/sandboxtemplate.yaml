@@ -1,7 +1,7 @@
-# The pod every code-fix sandbox starts from. No cluster token; the only credential is the
-# vcluster kubeconfig (admin of the throwaway cluster). The egress policy below allows DNS and
-# the vcluster API only; it takes effect once the CNI enforces NetworkPolicy (deferred).
-# SandboxClaims need a SandboxWarmPool (warmPoolRef): added when the agent starts using sandboxes.
+# The pod every remediation-agent sandbox starts from. sandboxd (REST 8080, gRPC 9090) is what the
+# agent's Deep Agents backend talks to: shell commands and file reads/writes run in this container.
+# No cluster token; the only credential is the vcluster kubeconfig (admin of the throwaway cluster).
+# The network policy takes effect once the CNI enforces NetworkPolicy (deferred).
 apiVersion: extensions.agents.x-k8s.io/v1beta1
 kind: SandboxTemplate
 metadata:
@@ -11,26 +11,57 @@ spec:
   podTemplate:
     spec:
       automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000}
       containers:
         - name: sandbox
           image: {{ .Values.sandbox.image }}
-          command: ["sleep", "infinity"]
+          imagePullPolicy: IfNotPresent
+          args:
+            - --execute-default-time-limit={{ .Values.sandbox.execTimeLimit }}
+            - --execute-max-time-limit={{ .Values.sandbox.execMaxTimeLimit }}
           env:
-            - name: KUBECONFIG
-              value: /vc/config
+            - {name: KUBECONFIG, value: /vc/config}
+          ports:
+            - {name: rest, containerPort: 8080}
+            - {name: grpc, containerPort: 9090}
+          readinessProbe:
+            httpGet: {path: /v1/health, port: 8080}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
           resources:
 {{ toYaml .Values.sandbox.resources | indent 12 }}
           volumeMounts:
+            - {name: workspace, mountPath: /app}
             - {name: vcluster-kubeconfig, mountPath: /vc, readOnly: true}
       volumes:
+        - name: workspace          # repo clones, pip installs, HOME; gone with the pod
+          emptyDir: {}
         - name: vcluster-kubeconfig
           secret:
             secretName: {{ .Values.vclusterKubeconfigSecret }}
             items: [{key: config, path: config}]
   networkPolicy:
+    ingress:                       # only the agent's worker may drive sandboxd
+      - from:
+          - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: {{ .Values.agentNamespace }}}}
+        ports: [{protocol: TCP, port: 8080}, {protocol: TCP, port: 9090}]
     egress:
       - ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
-      - to:
+      - to:                        # the vcluster API
           - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: sbx}}
             podSelector: {matchLabels: {app: vcluster, release: sbx}}
         ports: [{protocol: TCP, port: 8443}]
+      - to:                        # git clone, pip install (internet only, no cluster addresses)
+          - ipBlock: {cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]}
+        ports: [{protocol: TCP, port: 443}]
+---
+apiVersion: extensions.agents.x-k8s.io/v1beta1
+kind: SandboxWarmPool
+metadata:
+  name: sre-code
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: {{ .Values.sandbox.warmPool }}
+  sandboxTemplateRef: {name: sre-code}
+  updateStrategy: {type: Recreate}   # template changes replace warm sandboxes right away
