@@ -1,0 +1,17 @@
+name: voyager
+description: Spacecraft status service. Calls pulsar on every /voyager/journey request.
+type: service
+language: python-flask
+source: src/voyager           # app.py, requirements.txt, Dockerfile, README.md, test_app.py
+chart: charts/apps/voyager
+argocd_app: apps/voyager.yaml
+test: cd src/voyager && pip install -r requirements.txt pytest && pytest -q
+build: docker build -t voyager:<tag> src/voyager
+depends_on:
+  - service: pulsar
+    call: GET /pulsar/pulse (from GET /voyager/journey, 3s timeout)
+    configured_by: charts/apps/voyager/values.yaml pulsar.serviceUrl   # -> env PULSAR_URL
+    failure: >-
+      voyager answers 503 {"error":"pulsar unreachable"} for any pulsar failure (down, timeout
+      or a pulsar 500). Only the access line with status 503 is logged, not the body: detect
+      it by status code, then check pulsar itself.

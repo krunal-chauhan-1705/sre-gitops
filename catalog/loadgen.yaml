@@ -1,0 +1,14 @@
+name: loadgen
+description: Synthetic traffic. Calls voyager in a loop so the voyager -> pulsar path always has load.
+type: load-generator
+language: none                # curl image, no app code
+source: none
+chart: charts/apps/loadgen
+argocd_app: apps/loadgen.yaml
+test: none
+build: none                   # upstream image, see the chart's values
+depends_on:
+  - service: voyager
+    call: GET /voyager/journey every intervalSeconds
+    configured_by: charts/apps/loadgen/values.yaml target, intervalSeconds
+    failure: none of its own; it only creates the requests whose errors show up in voyager and pulsar
