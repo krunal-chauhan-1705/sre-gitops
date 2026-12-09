@@ -1,0 +1,12 @@
+# One registry for the single-node minikube cluster, reachable two ways:
+#   push (Kaniko build Jobs, in-cluster):  registry.registry.svc.cluster.local:5000
+#   pull (the node's container runtime):   localhost:5000/<image>   (hostNetwork pod on the node;
+#                                            Docker trusts localhost registries over plain HTTP)
+# ponytail: no auth and no TLS on a single-node demo cluster; a real cluster uses a registry with
+# TLS + pull/push credentials (GHCR, ECR, Harbor, zot), and the builder holds the push secret.
+image: registry:2.8.3
+port: 5000
+storage: 5Gi
+resources:
+  requests: {cpu: 20m, memory: 32Mi}
+  limits: {memory: 256Mi}
