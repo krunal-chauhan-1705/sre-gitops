@@ -1,0 +1,6 @@
+apiVersion: v2
+name: image-builds
+description: Namespace where the SRE agent's Kaniko Jobs build app images from a sandbox change and push them to the in-cluster registry
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

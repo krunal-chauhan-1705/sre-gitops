@@ -1,0 +1,9 @@
+# ns image-builds: Kaniko build Jobs started by the SRE agent's worker (image_build plugin).
+# Kaniko runs as root in its own container (that is how it builds without a Docker daemon), so it
+# runs HERE, never in a sandbox: no ServiceAccount token, its build context comes from a ConfigMap,
+# and the quota bounds it.
+quota:
+  count/pods: 2
+  requests.cpu: "1"
+  requests.memory: 1Gi
+  limits.memory: 3Gi
