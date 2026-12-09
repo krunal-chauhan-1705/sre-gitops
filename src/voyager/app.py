@@ -41,7 +41,7 @@ def journey():
     except requests.RequestException as exc:
         return jsonify(error="pulsar unreachable", detail=str(exc)), 503
 
-    return jsonify(service="voyager", state="cruising", pulse=response.json()["pulse"])
+    return jsonify(service="voyager", state="cruising", pulsar=response.json())
 
 
 if __name__ == "__main__":
