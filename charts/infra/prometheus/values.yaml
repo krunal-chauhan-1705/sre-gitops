@@ -41,6 +41,9 @@ prometheus:
         - source_matchers: ['alertname="PodWaitingBadState"']          # its owner's replica/rollout alerts
           target_matchers: ['alertname=~"DaemonSetUnavailable|DeploymentReplicasMismatch|DeploymentRolloutStuck|StatefulSetReplicasMismatch"']
           equal: [namespace]
+        - source_matchers: ['alertname="PodNotReady"']                 # a pod that never gets Ready (e.g. a wrong probe)
+          target_matchers: ['alertname=~"DeploymentRolloutStuck|DeploymentReplicasMismatch|StatefulSetReplicasMismatch"']
+          equal: [namespace]
         - source_matchers: ['alertname="ContainerOOMKilled"']
           target_matchers: ['alertname=~"PodCrashLooping|PodNotReady|PodWaitingBadState|PodMemoryNearLimit"']
           equal: [namespace, pod]
