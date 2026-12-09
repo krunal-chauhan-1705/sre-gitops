@@ -1,6 +1,6 @@
 image:
   repository: voyager
-  tag: "bdd4519"   # git sha of src/voyager, built by scripts/build-image.sh
+  tag: "a08448c"   # git sha of src/voyager, built by scripts/build-image.sh
   pullPolicy: IfNotPresent
 
 replicaCount: 1
