@@ -32,7 +32,10 @@ prometheus:
         - name: sre-agent
           webhook_configs:
             - url: http://sre-agent-api-server.sre-agent.svc.cluster.local/alertmanager
-              send_resolved: false
+              # true: Alertmanager records the resolve, so the SAME alert firing again later (same
+              # labels) is a new notification. With false it stayed deduplicated until repeat_interval
+              # (4h): a fault re-injected after a fix never reached the agent. The agent ignores resolved.
+              send_resolved: true
       # One fault = one incident: when the specific alert fires, mute the alerts derived from it.
       inhibit_rules:
         - source_matchers: ['alertname="PodWaitingBadState"']          # stuck container (image, config, crashloop)
