@@ -62,7 +62,7 @@ langgraph-cloud:
   images:
     apiServerImage:                  # `langgraph build` against minikube docker-env (sre-agents README)
       repository: sre-agent
-      tag: "0.1.41"
+      tag: "0.1.42"
       pullPolicy: IfNotPresent
   config:
     existingSecretName: sre-agent-secrets
@@ -81,7 +81,7 @@ langgraph-cloud:
       extraEnv: *agentEnv            # SLACK_SOCKET_MODE=true is added here in Phase 6 (AS-05), API only
       # Bump when project/ changes: the agent reads the project once at start, and this pod
       # annotation is what restarts both pods (the subchart cannot checksum this chart's ConfigMap).
-      annotations: &projectRevision { sre-agent/project-revision: "1" }
+      annotations: &projectRevision { sre-agent/project-revision: "2" }
       volumes: [{ name: project, configMap: { name: sre-agent-project } }]
       volumeMounts: [{ name: project, mountPath: /project, readOnly: true }]
       securityContext: { allowPrivilegeEscalation: false }
