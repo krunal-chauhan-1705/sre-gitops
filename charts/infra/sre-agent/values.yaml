@@ -38,6 +38,12 @@ plugins:
     calls: 35
     namespace: agent-sandboxes # Role sre-agent-sandbox-claims; SandboxTemplate/WarmPool: agent-sandboxes chart
     warmpool: sre-code
+  image_build:                 # remediation-agent builds the fixed app image (Kaniko Job) and tests it in the vcluster
+    enabled: true
+    namespace: image-builds    # Role sre-agent-image-builds; quota: image-builds chart
+    kaniko_image: gcr.io/kaniko-project/executor:v1.23.2
+    push_registry: registry.registry.svc.cluster.local:5000   # where Kaniko pushes (in-cluster, HTTP)
+    pull_registry: localhost:5000                             # how the node pulls the same images
 
 # Shared by the API pod and the queue worker (AS-04). Anchors keep the two lists identical.
 agentEnvFrom: &agentEnvFrom
@@ -62,7 +68,7 @@ langgraph-cloud:
   images:
     apiServerImage:                  # `langgraph build` against minikube docker-env (sre-agents README)
       repository: sre-agent
-      tag: "0.1.42"
+      tag: "0.1.43"
       pullPolicy: IfNotPresent
   config:
     existingSecretName: sre-agent-secrets
@@ -81,7 +87,7 @@ langgraph-cloud:
       extraEnv: *agentEnv            # SLACK_SOCKET_MODE=true is added here in Phase 6 (AS-05), API only
       # Bump when project/ changes: the agent reads the project once at start, and this pod
       # annotation is what restarts both pods (the subchart cannot checksum this chart's ConfigMap).
-      annotations: &projectRevision { sre-agent/project-revision: "2" }
+      annotations: &projectRevision { sre-agent/project-revision: "3" }
       volumes: [{ name: project, configMap: { name: sre-agent-project } }]
       volumeMounts: [{ name: project, mountPath: /project, readOnly: true }]
       securityContext: { allowPrivilegeEscalation: false }

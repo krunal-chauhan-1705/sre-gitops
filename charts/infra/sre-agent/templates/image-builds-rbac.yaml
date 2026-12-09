@@ -1,0 +1,33 @@
+{{- if .Values.plugins.image_build.enabled }}
+# image_build plugin: the agent's worker (ServiceAccount sre-agent-queue) starts a Kaniko Job in ns
+# image-builds (build context in a ConfigMap), reads its log and deletes both. No secrets verb.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sre-agent-image-builds
+  namespace: {{ .Values.plugins.image_build.namespace }}
+rules:
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [create, get, list, watch, delete]
+  - apiGroups: [""]
+    resources: [configmaps]
+    verbs: [create, get, delete]
+  - apiGroups: [""]
+    resources: [pods, pods/log]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sre-agent-image-builds
+  namespace: {{ .Values.plugins.image_build.namespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: sre-agent-image-builds
+subjects:
+  - kind: ServiceAccount
+    name: sre-agent-queue
+    namespace: {{ .Release.Namespace }}
+{{- end }}

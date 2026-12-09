@@ -26,3 +26,4 @@ plugins:
   slack: {{ .Values.plugins.slack | toJson }}
   vcluster_test: {{ .Values.plugins.vcluster_test | toJson }}
   remediation: {{ .Values.plugins.remediation | toJson }}
+  image_build: {{ .Values.plugins.image_build | toJson }}
