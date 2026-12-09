@@ -1,5 +1,5 @@
 image:
-  repository: pulsar
+  repository: localhost:5000/pulsar   # in-cluster registry (charts/infra/registry)
   tag: "92674b6"   # git sha of src/pulsar, built by scripts/build-image.sh
   pullPolicy: IfNotPresent
 

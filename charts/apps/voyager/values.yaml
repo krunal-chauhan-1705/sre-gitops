@@ -1,5 +1,5 @@
 image:
-  repository: voyager
+  repository: localhost:5000/voyager   # in-cluster registry (charts/infra/registry)
   tag: "424da44"   # git sha of src/voyager, built by scripts/build-image.sh
   pullPolicy: IfNotPresent
 
