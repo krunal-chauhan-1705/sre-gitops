@@ -1,6 +1,6 @@
 image:
   repository: localhost:5000/voyager   # in-cluster registry (charts/infra/registry)
-  tag: "77500c7"   # git sha of src/voyager, built by scripts/build-image.sh
+  tag: "src-42a8b368651a"   # git sha of src/voyager, built by scripts/build-image.sh
   pullPolicy: IfNotPresent
 
 replicaCount: 1
